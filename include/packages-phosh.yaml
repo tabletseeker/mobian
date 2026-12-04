@@ -78,7 +78,7 @@ actions:
       - network-manager-applet
       - loupe
       - papers
-#     - phrog
+      - phrog
       - phosh-wallpapers
       - sound-theme-phosh
       - libspa-0.2-libcamera
