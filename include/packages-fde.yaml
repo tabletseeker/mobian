@@ -3,24 +3,31 @@
 
 architecture: {{ $architecture }}
 
-## Copyright (C) 2026 tabletseeker <https://github.com/tabletseeker>
+## Copyright (C) 2026 tabletseeker <https://github.com>
 ## See the LICENSE for file COPYING conditions.
 
 actions:
+{{ if eq $debian_suite "bookworm" }}
   - action: apt
     recommends: false
     description: Install packages for full disk encryption
     packages:
       - cryptsetup
       - cryptsetup-initramfs
-      {{ if eq $debian_suite "bookworm" }}
       # Standard Bookworm mobile unlock path
       - plymouth-label
       - libinput10
       - libxkbcommon0
-      {{ else }}
-      # Modern mobile unlock path (Trixie/Sid/Forky)
-      - unl0kr 
-      - libinih1
-      - libinput10
-      {{ end }}
+{{ else }}
+  - action: run
+    description: Install FDE packages and workaround unl0kr xkb symlink hook bug
+    chroot: true
+    command: |
+      set -e
+      apt-get update
+      apt-get install -y --no-install-recommends cryptsetup cryptsetup-initramfs unl0kr libinih1 libinput10 || true
+      if [ -f /usr/share/initramfs-tools/hooks/unl0kr ]; then
+        sed -i 's|cp -[a-zA-Z]* /usr/share/X11/xkb|rm -rf "${DESTDIR}/usr/share/X11/xkb" \&\& cp -pLr /usr/share/X11/xkb|g' /usr/share/initramfs-tools/hooks/unl0kr
+      fi
+      dpkg --configure -a
+{{ end }}
